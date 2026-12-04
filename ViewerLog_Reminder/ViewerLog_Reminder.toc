@@ -1,4 +1,4 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: ViewerLog |cff9955ff[Rappels]|r
 ## Notes: Rappels de chat (événement calendrier / expiration courrier) pour ViewerLog
 ## Author: SoLoup_ever

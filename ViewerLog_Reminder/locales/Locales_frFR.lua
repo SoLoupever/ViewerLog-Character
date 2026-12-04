@@ -18,10 +18,5 @@ ns.locales["frFR"] = {
     DURATION_LESS_MIN     = "moins d'1 min",
 }
 
-function ns.L(key)
-    local lang = (_G.AltViewerLogDB and _G.AltViewerLogDB.settings
-                  and _G.AltViewerLogDB.settings.lang)
-                 or GetLocale()
-    local t = ns.locales[lang] or ns.locales["frFR"]
-    return t[key] or ("[VLR:" .. key .. "]")
-end
+
+ns.L = _G.ViewerLogAPI.NewTranslator("VLR", ns.locales)

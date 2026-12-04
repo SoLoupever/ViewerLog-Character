@@ -1,4 +1,4 @@
-## Interface: 120105
+## Interface: 120107
 ## Title: ViewerLog |cff9955ff[État perso]|r
 ## Notes: Équipement, ilvl, XP reposé et temps joué pour ViewerLog
 ## Author: SoLoup_ever

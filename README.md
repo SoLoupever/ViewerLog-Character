@@ -7,7 +7,11 @@ A ViewerLog dependency that tracks character status, reputations, and reminders 
   <a href="https://discord.gg/2gfEKGAT46"><img src="https://media.forgecdn.net/attachments/description/1566052/description_bd3989f6-7dba-43f8-b3ee-89a50a275c41.png" width="32%" alt="Discord"></a>
 </p>
   
-  
+  <p align="center">
+  <a href="https://www.curseforge.com/wow/addons/viwerlog">
+    <img src="https://media.forgecdn.net/attachments/description/1766300/description_3eb2ce53-0161-4679-86e4-e81c310019a2.png" alt="ViewerLog Dependency">
+  </a>
+</p>
 
 ![](https://media.forgecdn.net/attachments/description/1566052/description_120e9489-8569-43f5-8e00-fba21663a50c.png)  
   

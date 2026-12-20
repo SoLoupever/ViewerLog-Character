@@ -2,9 +2,9 @@
 A ViewerLog dependency that tracks character status, reputations, and reminders across your characters.
 
 <p align="center">
-  <a href="https://github.com/SoLoupever/ViewerLog-Character"><img src="https://media.forgecdn.net/attachments/description/1766300/description_408121c1-40a6-4fca-9ad6-e5c746c2cd46.png" width="32%" alt="GitHub"></a>
-  <a href="https://www.curseforge.com/wow/addons/viewerlog-character/preview"><img src="https://media.forgecdn.net/attachments/description/1766300/description_b019cc75-5257-4de7-a40e-770abd83191b.png" width="32%" alt="CurseForge"></a>
-  <a href="https://discord.gg/2gfEKGAT46"><img src="https://media.forgecdn.net/attachments/description/1766300/description_17ec6e91-cd4b-434b-a330-d4719c763bd5.png" width="32%" alt="Discord"></a>
+  <a href="https://github.com/SoLoupever/ViewerLog-Character"><img src="https://media.forgecdn.net/attachments/description/1566052/description_125fe186-3581-4ec5-8929-15b5d8f93f4e.png" width="32%" alt="GitHub"></a>
+  <a href="https://www.curseforge.com/wow/addons/viewerlog-character/preview"><img src="https://media.forgecdn.net/attachments/description/1566052/description_0b78121a-a325-47da-8ef4-f0f56cfeb301.png" width="32%" alt="CurseForge"></a>
+  <a href="https://discord.gg/2gfEKGAT46"><img src="https://media.forgecdn.net/attachments/description/1566052/description_bd3989f6-7dba-43f8-b3ee-89a50a275c41.png" width="32%" alt="Discord"></a>
 </p>
   
   

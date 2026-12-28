@@ -3,7 +3,7 @@
 ## Notes: Rappels de chat (événement calendrier / expiration courrier) pour ViewerLog
 ## Author: SoLoup_ever
 ## Version: 1.0.0
-## IconTexture: Interface\AddOns\ViewerLog/logo_vl.blp
+## IconTexture: Interface\AddOns\ViewerLog\assets\logo_vl.blp
 ## RequiredDeps: ViewerLog
 
 ## Category-enUS: Database

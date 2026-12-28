@@ -4,7 +4,7 @@
 ## Author: SoLoup_ever
 ## Version: 1.0.0
 ## RequiredDeps: ViewerLog
-## IconTexture: Interface\AddOns\ViewerLog\logo_vl.blp
+## IconTexture: Interface\AddOns\ViewerLog\assets\logo_vl.blp
 
 ## X-Curse-Project-ID: 1766300
 ## X-Wago-ID: rNkg93Na
@@ -22,10 +22,10 @@
 ## Category-zhCN: 数据库
 ## Category-zhTW: 資料庫
 
-Link.lua
+core\Link.lua
 
 ## ── SCANNER ───────────────────────────────────────────────────────
 scanner\Character.lua
 
 ## ── INIT — Chargé en dernier ─────────────────────────────────────
-Init.lua
+core\Init.lua

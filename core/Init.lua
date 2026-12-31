@@ -5,6 +5,7 @@ local addonName, ns = ...
 
 local frame = CreateFrame("Frame", "ViewerLog_CharState_EventFrame")
 
+frame:RegisterEvent("PLAYER_LOGIN")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:RegisterEvent("PLAYER_ALIVE")
 frame:RegisterEvent("PLAYER_LOGOUT")
@@ -26,9 +27,46 @@ local function ScheduleMetaScan()
     end)
 end
 
+-- ── Temps joué ────────────────────────────────────────────────────
+-- La réponse à RequestTimePlayed() n'arrive jamais pendant une déconnexion :
+-- on le demande une fois au login, puis on ajoute la durée écoulée.
+local _playedBase, _playedAt
+local _mutedChats
+
+local function RestoreChats()
+    if not _mutedChats then return end
+    for _, chat in ipairs(_mutedChats) do chat:RegisterEvent("TIME_PLAYED_MSG") end
+    _mutedChats = nil
+end
+
+-- Demande sans afficher le message dans le chat.
+local function RequestTimePlayedSilently()
+    _mutedChats = {}
+    for i = 1, (Constants.ChatFrameConstants and Constants.ChatFrameConstants.MaxChatWindows or 10) do
+        local chat = _G["ChatFrame" .. i]
+        if chat and chat:IsEventRegistered("TIME_PLAYED_MSG") then
+            chat:UnregisterEvent("TIME_PLAYED_MSG")
+            _mutedChats[#_mutedChats + 1] = chat
+        end
+    end
+    RequestTimePlayed()
+    C_Timer.After(10, RestoreChats) -- secours si aucune réponse
+end
+
+local function SaveTimePlayed()
+    if not _playedBase then return end
+    local charData = ns.GetCurrentCharData()
+    if charData then
+        charData.timePlayed = math.floor(_playedBase + (GetTime() - _playedAt))
+    end
+end
+
 frame:SetScript("OnEvent", function(self, event, ...)
 
-    if event == "PLAYER_ENTERING_WORLD" then
+    if event == "PLAYER_LOGIN" then
+        C_Timer.After(5, RequestTimePlayedSilently)
+
+    elseif event == "PLAYER_ENTERING_WORLD" then
         C_Timer.After(3, ns.ScanEquipment)
         C_Timer.After(8, ns.ScanCharacterMeta)
 
@@ -40,7 +78,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
     elseif event == "PLAYER_LOGOUT"
         or event == "PLAYER_LEAVING_WORLD" then
         ns.ScanCharacterMeta()
-        RequestTimePlayed()
+        SaveTimePlayed()
 
     elseif event == "UPDATE_EXHAUSTION"
         or event == "PLAYER_UPDATE_RESTING"
@@ -49,8 +87,12 @@ frame:SetScript("OnEvent", function(self, event, ...)
 
     elseif event == "TIME_PLAYED_MSG" then
         local totalTime = ...
-        local charData  = ns.GetCurrentCharData()
-        if charData then charData.timePlayed = totalTime end
+        if totalTime then
+            _playedBase, _playedAt = totalTime, GetTime()
+            SaveTimePlayed()
+        end
+        -- Différé : les fenêtres de chat ne doivent pas recevoir cet événement-ci.
+        C_Timer.After(0, RestoreChats)
     end
 end)
 

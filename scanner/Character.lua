@@ -36,8 +36,9 @@ end
 local RESTED_PER_8H  = 0.05
 local SECONDS_PER_8H = 8 * 3600
 local RESTED_CAP_MUL = 1.5
+local OUTSIDE_RATE   = 0.25 -- hors auberge / capitale : repos 4 fois plus lent
 
-function ns.EstimateRestedPct(rested, maxXP)
+function ns.EstimateRestedPct(rested, maxXP, isCurrent)
     if not rested or not maxXP or maxXP <= 0 then return nil end
 
     local base      = rested.currentRestedXP or 0
@@ -45,10 +46,12 @@ function ns.EstimateRestedPct(rested, maxXP)
     local cap       = math_floor(maxXP * RESTED_CAP_MUL)
     local estimated = base
 
-    -- Projection : gain de repos accumulé depuis updatedAt si en zone de repos.
-    if rested.isRestingArea and updatedAt > 0 then
+    -- Projection : gain de repos accumulé depuis updatedAt. Hors zone de repos,
+    -- le taux réduit ne vaut que déconnecté (pas pour le perso en jeu).
+    if updatedAt > 0 and (rested.isRestingArea or not isCurrent) then
         local elapsed    = math.max(0, time() - updatedAt)
         local gainPerSec = (maxXP * RESTED_PER_8H) / SECONDS_PER_8H
+        if not rested.isRestingArea then gainPerSec = gainPerSec * OUTSIDE_RATE end
         estimated = math.min(estimated + math_floor(elapsed * gainPerSec), cap)
     end
 
@@ -130,5 +133,6 @@ end
 function ns.GetEstimatedRestedPct(charName, realmName)
     local d = ns.vl.GetCharacter(charName, realmName)
     if not d then return nil end
-    return ns.EstimateRestedPct(d.rested, d.maxXP)
+    local isCurrent = charName == UnitName("player") and realmName == GetRealmName()
+    return ns.EstimateRestedPct(d.rested, d.maxXP, isCurrent)
 end

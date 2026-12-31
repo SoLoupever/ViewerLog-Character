@@ -15,8 +15,11 @@ local SETTING_KEY   = "disableEventReminder"
 local LEAD_MINUTES  = 30   -- délai d'alerte avant le début de l'événement
 local LEAD_SECONDS  = LEAD_MINUTES * 60
 local SCAN_INTERVAL = 30   -- secondes entre deux passages (scan + vérif)
+local SCAN_DAYS     = 7    -- jours scannés (aujourd'hui inclus)
+local OPEN_INTERVAL = 900  -- secondes entre deux demandes de données au serveur
 
-local _alerted = {}   -- [charKey..":"..eventID] = true (remis à zéro à chaque session)
+local _alerted = {}   -- [charKey..":"..eventID..":"..heure] = true (remis à zéro à chaque session)
+local _calendarReady = false -- true après la première réponse du calendrier
 
 -- Statuts considérés comme "inscrit" (cf. Enum.CalendarStatus). Available/
 -- Tentative/Standby/Invited ne sont pas des confirmations fermes → ignorés.
@@ -25,8 +28,8 @@ local REGISTERED_STATUS = {
     [Enum.CalendarStatus.Signedup]  = true,
 }
 
--- CalendarTime → epoch. Cohérent tant que "maintenant" (time()) et cette
--- conversion utilisent la même horloge locale (cf. CheckReminders).
+-- CalendarTime → epoch (arithmétique seulement : les heures du calendrier
+-- sont celles du royaume, pas du PC, cf. ScanEvents).
 local function CalendarTimeToEpoch(t)
     return time({ year = t.year, month = t.month, day = t.monthDay, hour = t.hour, min = t.minute, sec = 0 })
 end
@@ -44,29 +47,52 @@ local function IsEventUsable(ev)
         and not issecrettable(ev.startTime)
 end
 
--- Scanne les événements du jour pour le perso courant. Réécriture complète
--- de charData.reminderEvents à chaque passage (pas de résidu si un
+-- Scanne les événements des prochains jours pour le perso courant. Réécriture
+-- complète de charData.reminderEvents à chaque passage (pas de résidu si un
 -- événement est retiré/désinscrit du calendrier).
-local function ScanTodayEvents()
+local function ScanEvents()
     local api = _G.ViewerLogAPI
     local charData = api and api.GetCurrentCharData and api.GetCurrentCharData()
     if not charData then return end
 
-    local today = C_DateAndTime.GetCurrentCalendarTime()
-    local numEvents = C_Calendar.GetNumDayEvents(0, today.monthDay) or 0
+    local now   = C_DateAndTime.GetCurrentCalendarTime()
+    -- Les décalages de mois sont relatifs au mois AFFICHÉ dans le calendrier,
+    -- pas forcément au mois courant.
+    local shown = C_Calendar.GetMonthInfo(0)
+    if not now or not shown then return end
 
-    local events = {}
-    for i = 1, numEvents do
-        local ev = C_Calendar.GetDayEvent(0, today.monthDay, i)
-        if ev and IsEventUsable(ev) and REGISTERED_STATUS[ev.inviteStatus] then
-            events[#events + 1] = {
-                id       = ev.eventID,
-                title    = ev.title,
-                startsAt = CalendarTimeToEpoch(ev.startTime),
-            }
+    -- startsAt = heure PC + (début - maintenant) mesuré à l'heure du royaume.
+    local nowPC    = time()
+    local nowRealm = CalendarTimeToEpoch(now)
+    local noon     = time({ year = now.year, month = now.month, day = now.monthDay, hour = 12 })
+
+    local events, seen = {}, {}
+    for offsetDay = 0, SCAN_DAYS - 1 do
+        local d = date("*t", noon + offsetDay * 86400)
+        local monthOffset = (d.year - shown.year) * 12 + (d.month - shown.month)
+        local numEvents = C_Calendar.GetNumDayEvents(monthOffset, d.day) or 0
+
+        for i = 1, numEvents do
+            local ev = C_Calendar.GetDayEvent(monthOffset, d.day, i)
+            if ev and IsEventUsable(ev) and REGISTERED_STATUS[ev.inviteStatus] then
+                local startsAt = nowPC + (CalendarTimeToEpoch(ev.startTime) - nowRealm)
+                startsAt = math.floor((startsAt + 30) / 60) * 60
+                -- Un événement sur plusieurs jours apparaît chaque jour.
+                local uid = tostring(ev.eventID) .. ":" .. CalendarTimeToEpoch(ev.startTime)
+                if not seen[uid] then
+                    seen[uid] = true
+                    events[#events + 1] = {
+                        id       = ev.eventID,
+                        title    = ev.title,
+                        startsAt = startsAt,
+                    }
+                end
+            end
         end
     end
 
+    -- Calendrier pas encore reçu : un résultat vide n'efface rien.
+    if #events == 0 and not _calendarReady then return end
     charData.reminderEvents = (#events > 0) and events or nil
 end
 
@@ -86,7 +112,8 @@ local function CheckReminders()
         if events and charName then
             for _, ev in ipairs(events) do
                 local remaining = ev.startsAt - now
-                local alertKey = key .. ":" .. tostring(ev.id)
+                -- Heure incluse : une occurrence différente du même id réalerte.
+                local alertKey = key .. ":" .. tostring(ev.id) .. ":" .. math.floor((ev.startsAt + 1800) / 3600)
                 if remaining > 0 and remaining <= LEAD_SECONDS and not _alerted[alertKey] then
                     _alerted[alertKey] = true
                     ns.Print(ns.L("REMINDER_EVENT_PREFIX"), string.format(
@@ -107,17 +134,22 @@ frame:SetScript("OnEvent", function(self, event)
                 C_Calendar.OpenCalendar()
             end
         end)
-        C_Timer.NewTicker(SCAN_INTERVAL, function()
+        C_Timer.NewTicker(OPEN_INTERVAL, function()
             if ns.IsFeatureEnabled(SETTING_KEY) then
                 C_Calendar.OpenCalendar()
-                ScanTodayEvents()
+            end
+        end)
+        C_Timer.NewTicker(SCAN_INTERVAL, function()
+            if ns.IsFeatureEnabled(SETTING_KEY) then
+                ScanEvents()
             end
             CheckReminders()
         end)
 
     elseif event == "CALENDAR_UPDATE_EVENT_LIST" then
+        _calendarReady = true
         if ns.IsFeatureEnabled(SETTING_KEY) then
-            ScanTodayEvents()
+            ScanEvents()
         end
     end
 end)

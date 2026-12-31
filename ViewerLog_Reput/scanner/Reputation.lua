@@ -1,7 +1,8 @@
 local addonName, ns = ...
 
 -- Scanner réputations (C_Reputation + C_MajorFactions).
--- Scan complet : positionnel, headers dépliés (login, nouvelle faction, logout).
+-- Scan complet : positionnel, headers dépliés puis remis dans leur état
+-- (login, nouvelle faction, logout).
 -- Rafraîchissement : par factionID, sans toucher aux headers.
 
 local math_floor = math.floor
@@ -92,6 +93,40 @@ local function Commit(reps, fid, now)
     reps[fid] = e
 end
 
+-- ── En-têtes repliés par le joueur ────────────────────────────────
+-- Liste conservée jusqu'à restauration : un scan interrompu puis relancé
+-- (logout) replie quand même ce qui l'était.
+local _expanded = {}
+
+-- Déplie un par un (parents avant enfants) en notant ceux qui étaient repliés.
+local function ExpandHeaders()
+    local i = 1
+    while i <= C_Reputation.GetNumFactions() do
+        local data = C_Reputation.GetFactionDataByIndex(i)
+        if data and data.isHeader and data.isCollapsed then
+            _expanded[#_expanded + 1] = { factionID = data.factionID, name = data.name }
+            C_Reputation.ExpandFactionHeader(i)
+        end
+        i = i + 1
+    end
+end
+
+-- Replie en ordre inverse (enfants avant parents).
+local function RestoreHeaders()
+    for n = #_expanded, 1, -1 do
+        local header = _expanded[n]
+        _expanded[n] = nil
+        for i = 1, C_Reputation.GetNumFactions() do
+            local data = C_Reputation.GetFactionDataByIndex(i)
+            if data and data.isHeader and data.name == header.name
+               and data.factionID == header.factionID then
+                C_Reputation.CollapseFactionHeader(i)
+                break
+            end
+        end
+    end
+end
+
 -- ── Scan complet ──────────────────────────────────────────────────
 local function ScanRange(reps, from, to, numFac, expGroup, expOrder, now)
     for i = from, to do
@@ -121,10 +156,10 @@ local function ScanFullSync()
     charData.reputations = charData.reputations or {}
 
     _buildIds = {}
-    C_Reputation.ExpandAllFactionHeaders()
+    ExpandHeaders()
     local numFac = C_Reputation.GetNumFactions()
     ScanRange(charData.reputations, 1, numFac, numFac, nil, 0, time())
-    C_Reputation.CollapseAllFactionHeaders()
+    RestoreHeaders()
     _ids, _buildIds = _buildIds, nil
 end
 
@@ -153,7 +188,7 @@ local function ScanFullChunked()
     local reps = charData.reputations
 
     _buildIds = {}
-    C_Reputation.ExpandAllFactionHeaders()
+    ExpandHeaders()
     local numFac = C_Reputation.GetNumFactions()
     local now = time()
     local nextIndex, expGroup, expOrder = 1, nil, 0
@@ -177,7 +212,7 @@ local function ScanFullChunked()
 
         if nextIndex > numFac then
             self:SetScript("OnUpdate", nil)
-            C_Reputation.CollapseAllFactionHeaders()
+            RestoreHeaders()
             _ids, _buildIds = _buildIds, nil
             _scanning = false
         end
